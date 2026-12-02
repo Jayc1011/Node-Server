@@ -1,0 +1,13 @@
+{
+  "name": "node-server",
+  "version": "0.1.0",
+  "description": "AD371 Application Architecture project evolved through 10 iterations",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.1"
+  }
+}
