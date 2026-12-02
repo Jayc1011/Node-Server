@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Node-Server Client (AD371)</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 680px; margin: 2rem auto; padding: 0 1rem; }
+    input, button { padding: 0.45rem 0.7rem; margin: 0.25rem 0; }
+    pre { background: #f4f4f4; padding: 0.75rem; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>Node-Server Client</h1>
+  <p>Status: <strong id="health-status">checking...</strong></p>
+
+  <h2>Sign In</h2>
+  <form id="login-form">
+    <input id="username" type="text" value="admin" required />
+    <input id="password" type="password" value="AdminPass123!" required />
+    <button type="submit">Login</button>
+  </form>
+  <p id="auth-state">Not signed in</p>
+
+  <h2>Items</h2>
+  <form id="create-form">
+    <input id="item-title" type="text" placeholder="New item title" required />
+    <button type="submit">Add Item (Admin)</button>
+  </form>
+  <button id="refresh-btn" type="button">Load Items</button>
+  <pre id="output">Ready.</pre>
+
+  <script>
+    let token = "";
+    const out = document.getElementById("output");
+
+    async function checkHealth() {
+      const res = await fetch("/health");
+      const data = await res.json();
+      document.getElementById("health-status").textContent = data.status;
+    }
+
+    async function loadItems() {
+      const res = await fetch("/api/items", {
+        headers: token ? { Authorization: "Bearer " + token } : {}
+      });
+      const data = await res.json();
+      out.textContent = JSON.stringify(data, null, 2);
+    }
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const username = document.getElementById("username").value;
+      const password = document.getElementById("password").value;
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        token = data.data.token;
+        document.getElementById("auth-state").textContent =
+          "Signed in as " + data.data.user.username + " (" + data.data.user.role + ")";
+        await loadItems();
+      } else {
+        out.textContent = JSON.stringify(data, null, 2);
+      }
+    });
+
+    document.getElementById("create-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("item-title").value;
+      const res = await fetch("/api/items", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: "Bearer " + token } : {})
+        },
+        body: JSON.stringify({ title })
+      });
+      const data = await res.json();
+      out.textContent = JSON.stringify(data, null, 2);
+      if (res.ok) {
+        document.getElementById("item-title").value = "";
+        await loadItems();
+      }
+    });
+
+    document.getElementById("refresh-btn").addEventListener("click", loadItems);
+    checkHealth();
+  </script>
+</body>
+</html>
