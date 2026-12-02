@@ -1,7 +1,16 @@
 const itemRepository = require("../repositories/itemRepository");
+const cacheService = require("./cacheService");
+
+const ITEMS_CACHE_KEY = "items:all";
 
 function listItems() {
-  return itemRepository.getAll();
+  const cached = cacheService.get(ITEMS_CACHE_KEY);
+  if (cached) {
+    return cached;
+  }
+  const items = itemRepository.getAll();
+  cacheService.set(ITEMS_CACHE_KEY, items);
+  return items;
 }
 
 function addItem(title) {
@@ -10,7 +19,9 @@ function addItem(title) {
     error.statusCode = 400;
     throw error;
   }
-  return itemRepository.create(title.trim());
+  const created = itemRepository.create(title.trim());
+  cacheService.del(ITEMS_CACHE_KEY);
+  return created;
 }
 
 module.exports = { listItems, addItem };
