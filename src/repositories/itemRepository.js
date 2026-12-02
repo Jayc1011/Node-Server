@@ -1,15 +1,29 @@
-let items = [
-  { id: 1, title: "Set up AD371 architecture baseline", completed: false }
-];
+const db = require("../config/db");
+
+function mapRow(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    completed: Boolean(row.completed),
+    createdAt: row.created_at
+  };
+}
 
 function getAll() {
-  return items;
+  const rows = db
+    .prepare("SELECT id, title, completed, created_at FROM items ORDER BY id ASC")
+    .all();
+  return rows.map(mapRow);
 }
 
 function create(title) {
-  const newItem = { id: items.length + 1, title, completed: false };
-  items.push(newItem);
-  return newItem;
+  const result = db
+    .prepare("INSERT INTO items (title, completed) VALUES (?, 0)")
+    .run(title);
+  const row = db
+    .prepare("SELECT id, title, completed, created_at FROM items WHERE id = ?")
+    .get(result.lastInsertRowid);
+  return mapRow(row);
 }
 
 module.exports = { getAll, create };
