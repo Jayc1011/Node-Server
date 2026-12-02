@@ -2,7 +2,11 @@ const itemService = require("../services/itemService");
 
 function getItems(req, res, next) {
   try {
-    res.json({ data: itemService.listItems() });
+    const items = itemService.listItems({
+      completed: req.query.completed,
+      q: req.query.q
+    });
+    res.json({ data: items });
   } catch (err) {
     next(err);
   }
